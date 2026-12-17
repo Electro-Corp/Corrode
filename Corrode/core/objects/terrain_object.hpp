@@ -11,6 +11,7 @@
 // Terrain
 #include <sim/include/terrain.hpp>
 #include <sim/include/terrain_generator.hpp>
+#include <sim/include/simulation_config.hpp>
 // C++
 #include <memory>
 #include <cstdint>
@@ -35,11 +36,12 @@ private:
     std::vector<float> rawSamples_;
     bool previousLeftPressed_ = false;
     bool previousRightPressed_ = false;
+    double lastVegetationRefresh_ = 0.0;
 
     void updateDebugTexture();
     void updateDebugModeUniforms();
 public:
-    TerrainObject(unsigned int size);
+    TerrainObject(unsigned int size, const Simulation::SimulationConfig& config = Simulation::SimulationConfig{});
 
     void tick() override;
     void tick(GLFWwindow* window);

@@ -3,6 +3,7 @@ add_library(simulation SHARED
     source/environment.cpp
     source/entity.cpp
     source/world.cpp
+    source/systems/vegetation_regrowth_system.cpp
     # Terrain
     source/terrain.cpp
     # Generators

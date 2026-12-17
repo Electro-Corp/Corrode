@@ -21,20 +21,13 @@
 #include <limits>
 #include <vector>
 
-TerrainObject::TerrainObject(unsigned int size) {
+TerrainObject::TerrainObject(unsigned int size, const Simulation::SimulationConfig& config) {
     Util::Log("TerrainObject::TerrainObject", "Generating Terrain, please wait...");
     // Generate terrain
     this->terrain = std::make_shared<Simulation::Terrain>(size, size);
     Simulation::NoiseTerrainGenerator noiseTerrainGenerator;
 
-    Simulation::TerrainGenerationSettings terrainSettings{
-        4323122924, // Seed
-        0.6f,       // Base frequency
-        5,          // Base octaves
-        1.1f,       // Base redistribution (increase to make height differences more extreme)
-        160.0f,     // Scale
-        0.0f        // Water Height
-    };
+    const Simulation::TerrainGenerationSettings& terrainSettings = config.terrain;
     terrainSettings_ = terrainSettings;
 
     noiseTerrainGenerator.generate(*(this->terrain), terrainSettings);
@@ -43,7 +36,7 @@ TerrainObject::TerrainObject(unsigned int size) {
     if (enableExperimentalFertility) {
         Simulation::FertilityLevelPass fertilityLevelPass;
         fertilityLevelPass.apply(*(this->terrain), terrainSettings);
-        Simulation::VegetationInitializationPass vegetationInitializationPass;
+        Simulation::VegetationInitializationPass vegetationInitializationPass(config.vegetation);
         vegetationInitializationPass.apply(*(this->terrain), terrainSettings);
     }
 
@@ -293,4 +286,11 @@ void TerrainObject::tick(GLFWwindow* window) {
 
     previousLeftPressed_ = leftPressed;
     previousRightPressed_ = rightPressed;
+
+    const double now = glfwGetTime();
+    if (activeDebugView_ == TerrainDebugView::VegetationGradient &&
+        now - lastVegetationRefresh_ >= 0.2) {
+        updateDebugTexture();
+        lastVegetationRefresh_ = now;
+    }
 }

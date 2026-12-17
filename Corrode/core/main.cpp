@@ -21,13 +21,14 @@
 #define VERSION_MAJOR 0
 #define VERSION_MINOR 1
 
-#define MAP_SIZE 256
 #define JITS 256
 
 // Global pointer for the graphics engine
 std::unique_ptr<Rendering::GraphicsEngine> graphicsEngine;
 
 int main(int argv, char* args[]){
+    const Simulation::SimulationConfig simulationConfig{};
+    const unsigned int MAP_SIZE = simulationConfig.terrainSize;
     // Generate settings
     Rendering::EngineInitOptions gOptions = {"Corrode", 600, 800, 1024 * ((MAP_SIZE) / 256), MAP_SIZE};
     gOptions.clearColor = {12.0f, 50.0f, 100.0f, 255.0f};
@@ -53,7 +54,7 @@ int main(int argv, char* args[]){
     graphicsEngine = std::make_unique<Rendering::GraphicsEngine>(gOptions);
 
     // Create test terrain
-    TerrainObject terrainObject(MAP_SIZE);
+    TerrainObject terrainObject(MAP_SIZE, simulationConfig);
     // Test creature
     BasicCreature creature(glm::vec3(100.0f, 50.0f, 100.0f));
     creature.transform.Scale(glm::vec3(2.0f, 2.0f, 2.0f));
@@ -88,7 +89,7 @@ int main(int argv, char* args[]){
     scene.addDrawable(creature.getDrawable());
 
     // Create world
-    Simulation::World world;
+    Simulation::World world(simulationConfig);
     world.terrain = terrainObject.getTerrain();
     // Add creature
     world.addEntity(creature.getEntity());

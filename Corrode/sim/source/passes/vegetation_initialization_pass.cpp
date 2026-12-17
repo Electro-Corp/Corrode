@@ -20,7 +20,7 @@ namespace Simulation {
                 TerrainCell& cell = terrain.cellAt(x, z);
                 const float amount = terrain.belowWaterAt(x, z)
                     ? 0.0f
-                    : cell.soil.fertility;
+                    : cell.soil.fertility * config_.initialFertilityFraction;
                 cell.vegetation.amount = std::max(0.0f, std::min(1.0f, amount));
             }
         }
