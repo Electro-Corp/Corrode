@@ -20,6 +20,10 @@ struct Light {
 uniform Light light;
 uniform vec3 viewPosition;
 uniform sampler2D shadowMap;
+uniform vec3 cubeColor;
+uniform float ambientStrength;
+uniform float specularStrength;
+uniform float shininess;
 
 float shadowCalculation(vec4 lSpace, vec3 lDir, vec3 norm){
     // Perspective divide
@@ -56,21 +60,19 @@ void main() {
     vec3 lColor = vec3(1.0, 1.0, 1.0);
 
     // Ambient
-    float aS = 0.1;
-    vec3 amb = aS * lColor;
+    vec3 amb = ambientStrength * lColor;
     // Diffuse
     float d = max(dot(norm, lDir), 0.0);
     vec3 diff = d * lColor;
 
     // Specular
-    float sS = 0.5;
-    float s = pow(max(dot(vDir, rDir), 0.0), 32);
-    vec3 spec = sS * s * lColor;
+    float s = pow(max(dot(vDir, rDir), 0.0), shininess);
+    vec3 spec = specularStrength * s * lColor;
 
     // Shadow
     float shadow = shadowCalculation(FragPosLight, lDir, norm);
     
-    vec3 lighting = (amb + (1.0 - shadow) * (diff + spec)) * vec3(1.0, 0.1, 0.1);
+    vec3 lighting = (amb + (1.0 - shadow) * (diff + spec)) * cubeColor;
 
     FragColor = vec4(lighting, 1.0);
 }

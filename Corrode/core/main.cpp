@@ -2,6 +2,7 @@
     Project Corrode main
 */
 // C++ STD
+#include <cstdlib>
 #include <memory>
 // Core includes
 #include <core/args.hpp>
@@ -15,13 +16,12 @@
 #include <core/objects/test_object.hpp>
 #include <core/objects/terrain_object.hpp>
 #include <core/objects/basic_creature.hpp>
+#include <core/objects/basic_creature_config.hpp>
 // Simulation
 #include <sim/include/world.hpp>
 
 #define VERSION_MAJOR 0
 #define VERSION_MINOR 1
-
-#define JITS 256
 
 // Global pointer for the graphics engine
 std::unique_ptr<Rendering::GraphicsEngine> graphicsEngine;
@@ -56,15 +56,17 @@ int main(int argv, char* args[]){
     // Create test terrain
     TerrainObject terrainObject(MAP_SIZE, simulationConfig);
     // Test creature
-    BasicCreature creature(glm::vec3(100.0f, 50.0f, 100.0f));
-    creature.transform.Scale(glm::vec3(2.0f, 2.0f, 2.0f));
+    BasicCreature creature(BasicCreatureConfig::testPosition, simulationConfig.basicEntity);
 
-    // Create jits
+    // Create the randomly placed creatures
+    const auto spawnCoordinate = [MAP_SIZE]() {
+        return std::rand() / static_cast<double>(RAND_MAX) * MAP_SIZE;
+    };
     std::vector<BasicCreature> creatures;
-    for(int i = 0; i < JITS; i++){
-        BasicCreature tmp(glm::vec3((rand() / 32767.0) * (MAP_SIZE), 50.0f, (rand() / 32767.0) * (MAP_SIZE)));
-        tmp.transform.Scale(glm::vec3(2.0f, 2.0f, 2.0f));
-        creatures.push_back(tmp);
+    creatures.reserve(BasicCreatureConfig::randomSpawnCount);
+    for(unsigned int i = 0; i < BasicCreatureConfig::randomSpawnCount; i++){
+        const glm::vec3 position(spawnCoordinate(), BasicCreatureConfig::spawnHeight, spawnCoordinate());
+        creatures.emplace_back(position, simulationConfig.basicEntity);
     }
 
     // Create camera

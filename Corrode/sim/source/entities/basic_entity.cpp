@@ -4,25 +4,30 @@
 */
 #include <entities/basic_entity.hpp>
 
-#include <stdlib.h>
+#include <algorithm>
+#include <cstdlib>
 
 namespace Simulation {
 
-BasicEntity::BasicEntity(){
+BasicEntity::BasicEntity(const BasicEntityConfig& config)
+    : config_(config), roam(config.roamAcceleration), eat(config.eating) {
     // Setup offsets
     this->xOff = 0.0;
     this->zOff = 0.0;
-    // Setup modfiers
-    statMods[HUNGER] = ((rand() % 10) * rand() % 10);
-    statMods[THIRST] = 0.00; // Don't do thirst yet
+    // A range of zero disables variation.
+    const int modifierRange = std::max(1, config.hungerModifierRange);
+    const int limitRange = std::max(1, config.limitVariationRange);
+    const long long hungerRoll = std::rand() % modifierRange;
+    statMods[HUNGER] = (hungerRoll * std::rand()) % modifierRange;
+    statMods[THIRST] = config.thirstModifier;
     // Setup limits
-    statLimits[HUNGER] = 45 + (rand() % 10);
-    statLimits[THIRST] = 35 + (rand() % 10);
+    statLimits[HUNGER] = config.hungerLimitBase + (std::rand() % limitRange);
+    statLimits[THIRST] = config.thirstLimitBase + (std::rand() % limitRange);
     // Setup stats
-    stats[HUNGER] = 0.0;
-    stats[THIRST] = 0.0;
-    stats[SEXUAL] = 0.0;
-    stats[FEAR] = 0.0;
+    stats[HUNGER] = config.initialHunger;
+    stats[THIRST] = config.initialThirst;
+    stats[SEXUAL] = config.initialSexDrive;
+    stats[FEAR] = config.initialFear;
     // One time things
     this->dead = false;
     this->outOfWater = false;
@@ -51,7 +56,7 @@ void BasicEntity::tick(World* world){
         // Bob up and down so we know you dead
         this->transform.setPosition(glm::vec3(
             this->transform.getPosition().x,
-            this->transform.getPosition().y + 0.3 * sin(statMods[HUNGER]),
+            this->transform.getPosition().y + config_.deathBobAmplitude * sin(statMods[HUNGER]),
             this->transform.getPosition().z
         ));
     }
@@ -89,7 +94,7 @@ void BasicEntity::move(double dx, double dy, World* world){
     // Snap to the ground
     this->transform.setPosition(glm::vec3(
         nextX,
-        world->terrain->surfaceHeightAt(cellX, cellZ) + 2.0,
+        world->terrain->surfaceHeightAt(cellX, cellZ) + config_.groundOffset,
         nextZ
     ));
 }
@@ -100,21 +105,23 @@ void BasicEntity::stop(){
 }
 
 void BasicEntity::updateStats(World* world){
-    double movementPenalty = ((((xOff * xOff) + (zOff * zOff)) * 500) + 1);
+    const double movementPenalty = 1.0 + (xOff * xOff + zOff * zOff) * config_.movementPenaltyScale;
     // Update all stats
-    stats[HUNGER] += statMods[HUNGER] * world->delta * movementPenalty * 10;
+    stats[HUNGER] += statMods[HUNGER] * world->delta * movementPenalty * config_.hungerRate;
     stats[THIRST] += statMods[THIRST] * world->delta;
-    stats[HAPPINESS] = 100 - ((stats[HUNGER] / 2) + (stats[THIRST] / 2));
+    stats[HAPPINESS] = config_.maxHappiness - (stats[HUNGER] * config_.hungerHappinessPenalty
+                                               + stats[THIRST] * config_.thirstHappinessPenalty);
 
     // Check if we're dead
-    if(stats[HUNGER] > 100.0 || stats[THIRST] > 100.0){
+    if(stats[HUNGER] > config_.lethalHunger || stats[THIRST] > config_.lethalThirst){
         this->dead = true;
     }
 
     // Update weights
-    roam.weight = (stats[HAPPINESS] + stats[SEXUAL]) / (stats[FEAR] + 1);
+    roam.weight = (stats[HAPPINESS] + stats[SEXUAL]) / (stats[FEAR] + config_.roamFearOffset);
     findFood.weight = stats[HUNGER] / stats[HAPPINESS];
-    eat.weight = (world->terrain->cellAt(transform.getPosition().x, transform.getPosition().z).vegetation.amount * 5) + stats[HUNGER];
+    const auto& cell = world->terrain->cellAt(transform.getPosition().x, transform.getPosition().z);
+    eat.weight = cell.vegetation.amount * config_.vegetationWeight + stats[HUNGER];
 
     // LOG("BasicEntity::updateStats", std::string{
     //     "roam[" + std::to_string(roam.weight) + "], "

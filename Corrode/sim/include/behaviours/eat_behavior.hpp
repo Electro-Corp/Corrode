@@ -5,11 +5,14 @@
 #pragma once
 
 #include <behavior.hpp>
+#include <simulation_config.hpp>
 
 namespace Simulation{
     class EatBehavior : public Behavior {
+        EatBehaviorConfig config_;
+
     public:
-        EatBehavior();
+        explicit EatBehavior(const EatBehaviorConfig& config = {});
 
         // Execute this behavior
         void execute(Entity* entity, World* world) override;

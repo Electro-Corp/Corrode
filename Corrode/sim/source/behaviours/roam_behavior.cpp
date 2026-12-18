@@ -5,18 +5,19 @@
 
 #include <behaviours/roam_behavior.hpp>
 
-#include <common/log.hpp>
+#include <cstdlib>
 
 namespace Simulation{
 
-RoamBehavior::RoamBehavior(){
-
-}
+RoamBehavior::RoamBehavior(double acceleration) : acceleration_(acceleration) {}
 
 // Execute this behavior
 void RoamBehavior::execute(Entity* entity, World* world){
-    double dX = ((rand() / 32767.0) * 2.0 - 1.0);
-    double dY = ((rand() / 32767.0) * 2.0 - 1.0);
+    const auto randomAcceleration = [this]() {
+        return (std::rand() / static_cast<double>(RAND_MAX) * 2.0 - 1.0) * acceleration_;
+    };
+    const double dX = randomAcceleration();
+    const double dY = randomAcceleration();
 
     entity->move(dX * world->delta, dY * world->delta, world);
 }

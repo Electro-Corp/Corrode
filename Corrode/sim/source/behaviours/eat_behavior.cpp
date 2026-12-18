@@ -9,20 +9,22 @@
 
 namespace Simulation{
 
-EatBehavior::EatBehavior(){
-
+EatBehavior::EatBehavior(const EatBehaviorConfig& config) : config_(config) {
+    priority = config_.normalPriority;
 }
 
 // Execute this behavior
 void EatBehavior::execute(Entity* entity, World* world){
-    entity->stats[HUNGER] -= entity->statMods[HUNGER] * 2;
-    world->terrain->cellAt(entity->transform.getPosition().x, entity->transform.getPosition().z).vegetation.amount -= entity->statMods[HUNGER] * 1.2 * world->delta;
+    entity->stats[HUNGER] -= entity->statMods[HUNGER] * config_.hungerRelief;
+    const auto position = entity->transform.getPosition();
+    auto& cell = world->terrain->cellAt(position.x, position.z);
+    cell.vegetation.amount -= entity->statMods[HUNGER] * config_.vegetationConsumptionRate * world->delta;
 
     if(entity->stats[HUNGER] > entity->statLimits[HUNGER]){
-        priority = 10.0;
+        priority = config_.hungryPriority;
         entity->stop();
     }else{
-        priority = 1.0;
+        priority = config_.normalPriority;
     }
 }
 

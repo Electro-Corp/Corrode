@@ -5,11 +5,14 @@
 #pragma once
 
 #include <behavior.hpp>
+#include <simulation_config.hpp>
 
 namespace Simulation{
     class RoamBehavior : public Behavior {
+        double acceleration_;
+
     public:
-        RoamBehavior();
+        explicit RoamBehavior(double acceleration = BasicEntityConfig{}.roamAcceleration);
 
         // Execute this behavior
         void execute(Entity* entity, World* world) override;

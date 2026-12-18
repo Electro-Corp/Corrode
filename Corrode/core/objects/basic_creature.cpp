@@ -4,38 +4,40 @@
 */
 
 #include <core/objects/basic_creature.hpp>
+#include <core/objects/basic_creature_config.hpp>
+#include <glad.h>
+#include <iterator>
+#include <numeric>
+#include <utility>
 
-BasicCreature::BasicCreature(){
-    // Generate vertices
-    for(int i = 0; i < 216; i += 6){
-        this->vertices.emplace_back(
-            glm::vec3(rawVertexData[i], rawVertexData[i + 1], rawVertexData[i + 2]),
-            glm::vec2(0, 0), // unnessary for cube.vert/frag
-            glm::vec3(rawVertexData[i + 3], rawVertexData[i + 4], rawVertexData[i + 5])
-        );
+BasicCreature::BasicCreature(glm::vec3 position, const Simulation::BasicEntityConfig& config) {
+    namespace cube = BasicCreatureConfig;
+    std::vector<Drawable::Vertex> vertices;
+    vertices.reserve(std::size(cube::vertices));
+    for (const auto& vertex : cube::vertices) {
+        vertices.emplace_back(vertex.position, glm::vec2(0.0f), vertex.normal);
     }
+    std::vector<std::uint32_t> indices(vertices.size());
+    std::iota(indices.begin(), indices.end(), 0u);
 
-    // Cube indices
-    for(int i = 0; i < 36; i++) ind.push_back(i);
-    
-    // Shader
-    Rendering::Shader* vertex = new Rendering::Shader("../assets/shaders/cube.vert", Rendering::VERTEX);
-    Rendering::Shader* fragment = new Rendering::Shader("../assets/shaders/cube.frag", Rendering::FRAGMENT);
+    auto* vertex = new Rendering::Shader(cube::vertexShader, Rendering::VERTEX);
+    auto* fragment = new Rendering::Shader(cube::fragmentShader, Rendering::FRAGMENT);
     this->shaderProgram = std::make_shared<Rendering::ShaderProgram>(vertex, fragment);
+    glUseProgram(shaderProgram->getShaderProgram());
+    shaderProgram->setVec3("cubeColor", cube::color);
+    shaderProgram->setFloat("ambientStrength", cube::ambientStrength);
+    shaderProgram->setFloat("specularStrength", cube::specularStrength);
+    shaderProgram->setFloat("shininess", cube::shininess);
 
-    // Final drawable
-    this->drawable = std::make_shared<Drawable::Mesh>(vertices, ind, textures, shaderProgram);    
-
-    // Create entity
-    this->entity = std::make_shared<Simulation::BasicEntity>();
-}
-
-BasicCreature::BasicCreature(glm::vec3 position) : BasicCreature() {
+    this->drawable = std::make_shared<Drawable::Mesh>(std::move(vertices), std::move(indices),
+                                                      std::vector<Drawable::Texture>{}, shaderProgram);
+    this->entity = std::make_shared<Simulation::BasicEntity>(config);
     this->transform.setPosition(position);
     this->entity->transform = this->transform;
+    this->transform.Scale(glm::vec3(cube::scale));
 }
 
 void BasicCreature::tick(){
     this->transform.setPosition(entity->transform.getPosition());
     this->drawable->transform = this->transform;
-} 
+}

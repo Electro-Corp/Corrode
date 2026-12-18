@@ -6,6 +6,7 @@
 
 // Sim
 #include <entity.hpp>
+#include <simulation_config.hpp>
 // Behaviors
 #include <behaviours/roam_behavior.hpp>
 #include <behaviours/find_food_behavior.hpp>
@@ -26,6 +27,8 @@ namespace Simulation {
 
     class BasicEntity : public Entity {
     private:
+        BasicEntityConfig config_;
+
         // To move our jit
         double xOff, zOff, targetX, targetZ;
         // One time variables
@@ -42,7 +45,7 @@ namespace Simulation {
         // Update stats
         void updateStats(World* world);
     public:
-        BasicEntity();
+        explicit BasicEntity(const BasicEntityConfig& config = {});
 
         void tick(World* world) override;
         
