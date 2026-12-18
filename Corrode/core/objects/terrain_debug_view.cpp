@@ -1,8 +1,38 @@
 #include <core/objects/terrain_debug_view.hpp>
+#include <algorithm>
 
 namespace {
 
     constexpr std::size_t gridInterval = 16;
+
+    RGB blend(RGB from, RGB to, float t) {
+        return {
+            from.r + (to.r - from.r) * t,
+            from.g + (to.g - from.g) * t,
+            from.b + (to.b - from.b) * t
+        };
+    }
+
+    RGB vegetationColor(const TerrainCell& cell) {
+        if (cell.water.belowWater) return {12.0f, 80.0f, 195.0f};
+
+        // Show grazing relative to each cell's capacity so poor soil doesn't look freshly eaten.
+        const float capacity = std::clamp(cell.soil.fertility, 0.0f, 1.0f);
+        const float cover = capacity > 0.0f
+            ? std::clamp(cell.vegetation.amount / capacity, 0.0f, 1.0f)
+            : 0.0f;
+        constexpr RGB bare{95.0f, 22.0f, 5.0f};
+        constexpr RGB sparse{245.0f, 146.0f, 24.0f};
+        constexpr RGB growing{45.0f, 158.0f, 18.0f};
+        constexpr RGB lush{5.0f, 78.0f, 25.0f};
+        constexpr float sparseCover = 0.35f;
+        constexpr float growingCover = 0.65f;
+        if (cover < sparseCover) return blend(bare, sparse, cover / sparseCover);
+        if (cover < growingCover) {
+            return blend(sparse, growing, (cover - sparseCover) / (growingCover - sparseCover));
+        }
+        return blend(growing, lush, (cover - growingCover) / (1.0f - growingCover));
+    }
 
     float clampByte(float value) {
         if(value < 0.0f) return 0.0f;
@@ -64,17 +94,8 @@ RGB terrainDebugColor(
                 30.0f + 40.0f * fertility
             };
         }
-        case TerrainDebugView::VegetationGradient: {
-            if(terrain.belowWaterAt(x, z)) {
-                return RGB{35.0f, 100.0f, 235.0f};
-            }
-            const float vegetation = clampByte(terrain.cellAt(x, z).vegetation.amount * 255.0f) / 255.0f;
-            return RGB{
-                70.0f - 50.0f * vegetation,
-                35.0f + 185.0f * vegetation,
-                15.0f + 30.0f * vegetation
-            };
-        }
+        case TerrainDebugView::VegetationGradient:
+            return vegetationColor(terrain.cellAt(x, z));
         case TerrainDebugView::RawPerlinNoise: {
             const float range = rawMaximum - rawMinimum;
             const float normalized = range > 0.0f

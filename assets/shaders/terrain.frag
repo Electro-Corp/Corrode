@@ -28,6 +28,7 @@ uniform Light light;
 uniform Material material;
 uniform vec3 viewPosition;
 uniform bool rawNoiseUnlit;
+uniform bool vegetationView;
 uniform sampler2D shadowMap;
 
 float shadowCalculation(vec4 lSpace, vec3 lDir, vec3 norm){
@@ -61,6 +62,15 @@ void main() {
     vec3 norm = normalize(cross(dFdx(FragPos), dFdy(FragPos)));
 
     vec3 lDir = normalize(light.position - FragPos);
+    if (vegetationView) {
+        // Keep individual grazed cells sharp and limit shading so the same cover reads consistently.
+        ivec2 size = textureSize(material.texture_diffuse1, 0);
+        ivec2 cell = clamp(ivec2(TexCoords * vec2(size)), ivec2(0), size - ivec2(1));
+        vec3 cover = texelFetch(material.texture_diffuse1, cell, 0).rgb;
+        float sun = max(dot(norm, lDir), 0.0) * (1.0 - shadowCalculation(FragPosLight, lDir, norm));
+        FragColor = vec4(cover * (0.55 + 0.45 * sun), 1.0);
+        return;
+    }
     vec3 vDir = normalize(viewPosition - FragPos);
     vec3 rDir = reflect(-lDir, norm);
     vec3 hDir = normalize(lDir + vDir);

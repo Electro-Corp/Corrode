@@ -24,7 +24,8 @@ BasicCreature::BasicCreature(glm::vec3 position, const Simulation::BasicEntityCo
     auto* fragment = new Rendering::Shader(cube::fragmentShader, Rendering::FRAGMENT);
     this->shaderProgram = std::make_shared<Rendering::ShaderProgram>(vertex, fragment);
     glUseProgram(shaderProgram->getShaderProgram());
-    shaderProgram->setVec3("cubeColor", cube::color);
+    displayedColor_ = cube::color;
+    shaderProgram->setVec3("cubeColor", displayedColor_);
     shaderProgram->setFloat("ambientStrength", cube::ambientStrength);
     shaderProgram->setFloat("specularStrength", cube::specularStrength);
     shaderProgram->setFloat("shininess", cube::shininess);
@@ -40,4 +41,25 @@ BasicCreature::BasicCreature(glm::vec3 position, const Simulation::BasicEntityCo
 void BasicCreature::tick(){
     this->transform.setPosition(entity->transform.getPosition());
     this->drawable->transform = this->transform;
+
+    namespace cube = BasicCreatureConfig;
+    const double now = glfwGetTime();
+    if (entity->ateThisTick()) {
+        feedingUntil_ = now + cube::feedingFlashSeconds;
+    }
+
+    glm::vec3 color = cube::color;
+    if (entity->isDead()) {
+        color = cube::deadColor;
+    } else if (now < feedingUntil_) {
+        color = cube::feedingColor;
+    } else if (entity->isHungry()) {
+        color = cube::hungryColor;
+    }
+
+    if (color != displayedColor_) {
+        glUseProgram(shaderProgram->getShaderProgram());
+        shaderProgram->setVec3("cubeColor", color);
+        displayedColor_ = color;
+    }
 }

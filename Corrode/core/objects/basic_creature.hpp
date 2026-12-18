@@ -19,6 +19,8 @@ private:
     std::shared_ptr<Simulation::BasicEntity> entity;
     // Shaders
     std::shared_ptr<Rendering::ShaderProgram> shaderProgram;
+    glm::vec3 displayedColor_;
+    double feedingUntil_ = 0.0;
 
 public:
     BasicCreature(glm::vec3 position = glm::vec3(0.0f),

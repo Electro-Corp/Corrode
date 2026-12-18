@@ -220,9 +220,7 @@ TerrainObject::TerrainObject(unsigned int size, const Simulation::SimulationConf
     Rendering::Shader* fragment =
         new Rendering::Shader("../assets/shaders/terrain.frag", Rendering::FRAGMENT);
     this->shaderProgram = std::make_shared<Rendering::ShaderProgram>(vertex, fragment);
-    glUseProgram(this->shaderProgram->getShaderProgram());
-    this->shaderProgram->setBool("rawNoiseUnlit", rawNoiseView);
-    this->shaderProgram->setBool("rawNoiseFlat", rawNoiseView);
+    updateDebugModeUniforms();
 
     // Final drawable
     this->drawable = std::make_shared<Drawable::Mesh>(vertices, ind, textures, shaderProgram);
@@ -237,6 +235,7 @@ void TerrainObject::updateDebugModeUniforms() {
     glUseProgram(shaderProgram->getShaderProgram());
     shaderProgram->setBool("rawNoiseUnlit", rawNoiseView);
     shaderProgram->setBool("rawNoiseFlat", rawNoiseView);
+    shaderProgram->setBool("vegetationView", activeDebugView_ == TerrainDebugView::VegetationGradient);
 }
 
 void TerrainObject::updateDebugTexture() {

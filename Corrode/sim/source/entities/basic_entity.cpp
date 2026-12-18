@@ -38,28 +38,24 @@ BasicEntity::BasicEntity(const BasicEntityConfig& config)
 }
 
 void BasicEntity::tick(World* world){
-    if(!dead){
-        // Update stats
-        updateStats(world);
-        // Find the highest weighted thing
-        double hBehaviorW = 0.0; // Save the highest weight so we dont need to make unnnessary calls to vector[id]
-        int id = 0; 
-        for(int i = 0; i < behaviors.size(); i++){
-            if((behaviors[i]->weight * behaviors[i]->priority) > hBehaviorW){
-                hBehaviorW = behaviors[i]->weight * behaviors[i]->priority;
-                id = i;
-            }
+    ateThisTick_ = false;
+    if (dead) return;
+    updateStats(world);
+    if (dead) return;
+
+    Behavior* selected = &roam;
+    double highestWeight = 0.0;
+    for (auto* behavior : behaviors) {
+        const double weight = behavior->weight * behavior->priority;
+        if (weight > highestWeight) {
+            highestWeight = weight;
+            selected = behavior;
         }
-        // Exeucte the highest weighted action
-        behaviors[id]->execute(this, world);
-    }else{
-        // Bob up and down so we know you dead
-        this->transform.setPosition(glm::vec3(
-            this->transform.getPosition().x,
-            this->transform.getPosition().y + config_.deathBobAmplitude * sin(statMods[HUNGER]),
-            this->transform.getPosition().z
-        ));
     }
+
+    const double hungerBefore = stats[HUNGER];
+    selected->execute(this, world);
+    ateThisTick_ = selected == &eat && stats[HUNGER] < hungerBefore;
 }
 
 void BasicEntity::move(double dx, double dy, World* world){
@@ -120,8 +116,7 @@ void BasicEntity::updateStats(World* world){
     // Update weights
     roam.weight = (stats[HAPPINESS] + stats[SEXUAL]) / (stats[FEAR] + config_.roamFearOffset);
     findFood.weight = stats[HUNGER] / stats[HAPPINESS];
-    const auto& cell = world->terrain->cellAt(transform.getPosition().x, transform.getPosition().z);
-    eat.weight = cell.vegetation.amount * config_.vegetationWeight + stats[HUNGER];
+    eat.updateWeight(this, world, config_.vegetationWeight);
 
     // LOG("BasicEntity::updateStats", std::string{
     //     "roam[" + std::to_string(roam.weight) + "], "

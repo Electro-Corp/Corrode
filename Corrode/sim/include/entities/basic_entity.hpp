@@ -33,6 +33,7 @@ namespace Simulation {
         double xOff, zOff, targetX, targetZ;
         // One time variables
         bool dead, outOfWater;
+        bool ateThisTick_ = false;
 
         // His... desires!
         RoamBehavior roam;
@@ -46,6 +47,10 @@ namespace Simulation {
         void updateStats(World* world);
     public:
         explicit BasicEntity(const BasicEntityConfig& config = {});
+
+        bool isDead() const { return dead; }
+        bool isHungry() const { return stats[HUNGER] > statLimits[HUNGER]; }
+        bool ateThisTick() const { return ateThisTick_; }
 
         void tick(World* world) override;
         

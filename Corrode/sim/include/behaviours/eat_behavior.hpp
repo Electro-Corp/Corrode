@@ -1,6 +1,6 @@
 /*
     Project Corrode Simulation Engine
-    eat_behavior.hpp - Have an entity just walk around
+    eat_behavior.hpp - Graze on the current terrain cell
 */
 #pragma once
 
@@ -14,7 +14,7 @@ namespace Simulation{
     public:
         explicit EatBehavior(const EatBehaviorConfig& config = {});
 
-        // Execute this behavior
+        void updateWeight(Entity* entity, World* world, float vegetationWeight);
         void execute(Entity* entity, World* world) override;
     };
 }

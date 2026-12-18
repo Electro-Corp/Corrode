@@ -10,8 +10,8 @@ struct VegetationConfig {
 };
 
 struct EatBehaviorConfig {
-    double hungerRelief = 0.2;
-    double vegetationConsumptionRate = 1.2;
+    double hungerReliefPerVegetation = 10.0; // Hunger points per unit actually eaten.
+    double vegetationConsumptionRate = 1.2;  // Units per second per hunger modifier.
     // Below 0.5, roaming beats eating on bare ground up to the default lethal hunger.
     double normalPriority = 0.35;
     double hungryPriority = 0.45;
@@ -32,7 +32,6 @@ struct BasicEntityConfig {
 
     double groundOffset = 2.0;
     double roamAcceleration = 0.5;
-    double deathBobAmplitude = 0.3;
     double movementPenaltyScale = 2.0;
     double hungerRate = 1.7;
     double maxHappiness = 100.0;
